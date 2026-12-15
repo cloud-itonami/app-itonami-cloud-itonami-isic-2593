@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-2593
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.cutleryhandtoolshardwareshopplantoperation.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-2593")
+  (:iri-base "https://itonami.cloud/ns/cutlery-hand-tools-hardware-shop-plant-operation#")
+
+  (class :cutlery-hand-tools-hardware-shop-plant-operation/ProductionBatch
+    (:extends [:kotoba/Resource])
+    (:implements [:cutlery-hand-tools-hardware-shop-plant-operation/DomainGovernedArtifact])
+    (:primary-key :cutlery-hand-tools-hardware-shop-plant-operation/batchId)
+    (:required [:cutlery-hand-tools-hardware-shop-plant-operation/batchId :cutlery-hand-tools-hardware-shop-plant-operation/productCategory :cutlery-hand-tools-hardware-shop-plant-operation/unitWeightGrams :cutlery-hand-tools-hardware-shop-plant-operation/defectRatePercent :cutlery-hand-tools-hardware-shop-plant-operation/quantityProduced :cutlery-hand-tools-hardware-shop-plant-operation/startedAt :cutlery-hand-tools-hardware-shop-plant-operation/completedAt])
+    (:invariant "A ProductionBatch must transition through started -> in-progress -> completed states; defectRatePercent must remain within [0, 100].")
+    (:meaning "governs"))
+
+  (class :cutlery-hand-tools-hardware-shop-plant-operation/ShopEquipment
+    (:extends [:kotoba/Resource])
+    (:implements [:cutlery-hand-tools-hardware-shop-plant-operation/DomainGovernedArtifact])
+    (:primary-key :cutlery-hand-tools-hardware-shop-plant-operation/equipmentId)
+    (:required [:cutlery-hand-tools-hardware-shop-plant-operation/equipmentId :cutlery-hand-tools-hardware-shop-plant-operation/equipmentType :cutlery-hand-tools-hardware-shop-plant-operation/lastMaintenanceAt :cutlery-hand-tools-hardware-shop-plant-operation/operationalStatus :cutlery-hand-tools-hardware-shop-plant-operation/uptimeHours :cutlery-hand-tools-hardware-shop-plant-operation/batchId])
+    (:invariant "No ShopEquipment may operate in 'active' status if its lastMaintenanceAt is older than the maximum maintenance interval defined by equipment")
+    (:meaning "enforces"))
+
+  (class :cutlery-hand-tools-hardware-shop-plant-operation/MaintenanceSchedule
+    (:extends [:kotoba/Resource])
+    (:implements [:cutlery-hand-tools-hardware-shop-plant-operation/DomainGovernedArtifact])
+    (:primary-key :cutlery-hand-tools-hardware-shop-plant-operation/scheduleId)
+    (:required [:cutlery-hand-tools-hardware-shop-plant-operation/scheduleId :cutlery-hand-tools-hardware-shop-plant-operation/scheduledAt :cutlery-hand-tools-hardware-shop-plant-operation/completedAt :cutlery-hand-tools-hardware-shop-plant-operation/maintenanceType :cutlery-hand-tools-hardware-shop-plant-operation/notes :cutlery-hand-tools-hardware-shop-plant-operation/equipmentId])
+    (:invariant "A SafetyConcern with severity 'critical' or 'high' must be resolved within 24 hours or escalated to the Governor for immediate plant line st")
+    (:meaning "monitors"))
+
+  (class :cutlery-hand-tools-hardware-shop-plant-operation/SafetyConcern
+    (:extends [:kotoba/Resource])
+    (:implements [:cutlery-hand-tools-hardware-shop-plant-operation/DomainGovernedArtifact])
+    (:primary-key :cutlery-hand-tools-hardware-shop-plant-operation/concernId)
+    (:required [:cutlery-hand-tools-hardware-shop-plant-operation/concernId :cutlery-hand-tools-hardware-shop-plant-operation/severity :cutlery-hand-tools-hardware-shop-plant-operation/description :cutlery-hand-tools-hardware-shop-plant-operation/reportedAt :cutlery-hand-tools-hardware-shop-plant-operation/resolvedAt :cutlery-hand-tools-hardware-shop-plant-operation/isResolved :cutlery-hand-tools-hardware-shop-plant-operation/batchId])
+    (:invariant "A ShipmentOrder may only be dispatched when all associated ProductionBatches have completedAt set and defectRatePercent is below the accepta")
+    (:meaning "coordinates"))
+
+  (class :cutlery-hand-tools-hardware-shop-plant-operation/ShipmentOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:cutlery-hand-tools-hardware-shop-plant-operation/DomainGovernedArtifact])
+    (:primary-key :cutlery-hand-tools-hardware-shop-plant-operation/orderId)
+    (:required [:cutlery-hand-tools-hardware-shop-plant-operation/orderId :cutlery-hand-tools-hardware-shop-plant-operation/destinationRegion :cutlery-hand-tools-hardware-shop-plant-operation/totalWeightKg :cutlery-hand-tools-hardware-shop-plant-operation/shippedAt :cutlery-hand-tools-hardware-shop-plant-operation/isDelivered :cutlery-hand-tools-hardware-shop-plant-operation/batchId])
+    (:invariant "AuditLedgerEntry records are append-only; once recordedAt is set, no property may be modified or deleted.")
+    (:meaning "guarantees"))
+
+  (class :cutlery-hand-tools-hardware-shop-plant-operation/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:cutlery-hand-tools-hardware-shop-plant-operation/DomainGovernedArtifact])
+    (:primary-key :cutlery-hand-tools-hardware-shop-plant-operation/entryId)
+    (:required [:cutlery-hand-tools-hardware-shop-plant-operation/entryId :cutlery-hand-tools-hardware-shop-plant-operation/actionTaken :cutlery-hand-tools-hardware-shop-plant-operation/actorId :cutlery-hand-tools-hardware-shop-plant-operation/recordedAt :cutlery-hand-tools-hardware-shop-plant-operation/governorApproval :cutlery-hand-tools-hardware-shop-plant-operation/equipmentId])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "An append-only record in the shop plant operations audit ledger capturing state transitions and decisions."))
+
+  (relation :cutlery-hand-tools-hardware-shop-plant-operation/batchUsesEquipment
+    (:from :cutlery-hand-tools-hardware-shop-plant-operation/ProductionBatch)
+    (:to :cutlery-hand-tools-hardware-shop-plant-operation/ShopEquipment)
+    (:foreign-key :cutlery-hand-tools-hardware-shop-plant-operation/batchId))
+
+  (relation :cutlery-hand-tools-hardware-shop-plant-operation/equipmentHasMaintenance
+    (:from :cutlery-hand-tools-hardware-shop-plant-operation/ShopEquipment)
+    (:to :cutlery-hand-tools-hardware-shop-plant-operation/MaintenanceSchedule)
+    (:foreign-key :cutlery-hand-tools-hardware-shop-plant-operation/equipmentId))
+
+  (relation :cutlery-hand-tools-hardware-shop-plant-operation/batchHasSafetyConcern
+    (:from :cutlery-hand-tools-hardware-shop-plant-operation/ProductionBatch)
+    (:to :cutlery-hand-tools-hardware-shop-plant-operation/SafetyConcern)
+    (:foreign-key :cutlery-hand-tools-hardware-shop-plant-operation/batchId))
+
+  (relation :cutlery-hand-tools-hardware-shop-plant-operation/batchFulfillsShipment
+    (:from :cutlery-hand-tools-hardware-shop-plant-operation/ProductionBatch)
+    (:to :cutlery-hand-tools-hardware-shop-plant-operation/ShipmentOrder)
+    (:foreign-key :cutlery-hand-tools-hardware-shop-plant-operation/batchId))
+
+  (relation :cutlery-hand-tools-hardware-shop-plant-operation/actionRecordedInLedger
+    (:from :cutlery-hand-tools-hardware-shop-plant-operation/ShopEquipment)
+    (:to :cutlery-hand-tools-hardware-shop-plant-operation/AuditLedgerEntry)
+    (:foreign-key :cutlery-hand-tools-hardware-shop-plant-operation/equipmentId))
+
+  (action :cutlery-hand-tools-hardware-shop-plant-operation/log-production-batch
+    (:target :cutlery-hand-tools-hardware-shop-plant-operation/ProductionBatch)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record a new production batch with product category, weight, defect rate, and quantity data."))
+
+  (action :cutlery-hand-tools-hardware-shop-plant-operation/schedule-equipment-maintenance
+    (:target :cutlery-hand-tools-hardware-shop-plant-operation/MaintenanceSchedule)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create or update a maintenance schedule entry for a piece of shop equipment."))
+
+  (action :cutlery-hand-tools-hardware-shop-plant-operation/flag-safety-concern
+    (:target :cutlery-hand-tools-hardware-shop-plant-operation/SafetyConcern)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Raise a new safety concern with severity and description for review by the Governor."))
+
+  (action :cutlery-hand-tools-hardware-shop-plant-operation/dispatch-shipment-order
+    (:target :cutlery-hand-tools-hardware-shop-plant-operation/ShipmentOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Coordinate and dispatch an outbound shipment of cutlery, hand tools, or general hardware."))
+
+  (action :cutlery-hand-tools-hardware-shop-plant-operation/append-audit-ledger-entry
+    (:target :cutlery-hand-tools-hardware-shop-plant-operation/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append an immutable entry to the shop plant operations audit ledger."))
+
+)
